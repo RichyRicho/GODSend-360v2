@@ -28,7 +28,7 @@ export function register(ipcMain: IpcMain): void {
         `/browse?platform=${encodeURIComponent(platform)}${src}`
       );
       if (data.startsWith("__IA_LOADING__")) {
-        const m = data.match(/__IA_LOADING__:(\d+)\/(\d+)/);
+        const m = data.match(/__IA_LOADING__:(\\d+)\\/(\\d+)/);
         return { ok: true, loading: true, loaded: m ? m[1] : "?", total: m ? m[2] : "?", games: [] };
       }
       const games = data.split("|").map((s: string) => s.trim()).filter(Boolean);
@@ -46,18 +46,22 @@ export function register(ipcMain: IpcMain): void {
     const src  = source ? `&source=${encodeURIComponent(source)}` : "";
 
     try {
-      // Local download mode is deliberately independent of Xbox/FTP settings.
-      if (source === "minerva") {
+      // Internet Archive and Minerva downloads are processed locally; neither
+      // requires a configured Xbox FTP connection or destination drive.
+      if (source === "minerva" || source === "ia") {
         const trigData = await backendGet(
           `/trigger?game=${enc}&platform=${plat}&install_type=${inst}&local=1${src}`
         );
         let trig: any;
         try { trig = JSON.parse(trigData); } catch { trig = {}; }
         if (trig.error) return { ok: false, error: `Trigger: ${trig.error}` };
+        if (trig.status === "local_unavailable" || trig.status === "minerva_unavailable") {
+          return { ok: false, error: trig.message || trig.status };
+        }
         return { ok: true, status: trig.status || "triggered" };
       }
 
-      return { ok: false, error: "Local GOD downloads currently require the Minerva source." };
+      return { ok: false, error: "Choose Internet Archive or Minerva for a local download." };
     } catch (err: any) {
       return { ok: false, error: err.message };
     }
@@ -86,7 +90,7 @@ export function register(ipcMain: IpcMain): void {
       if (!imgBuf) {
         let meta = await fetchXboxUnityCoverWithMeta(base);
         if (!meta) {
-          const m = base.match(/^.+?\s+-\s+(.+)$/);
+          const m = base.match(/^.+?\\s+-\\s+(.+)$/);
           if (m) meta = await fetchXboxUnityCoverWithMeta(m[1].trim());
         }
         if (meta) {
@@ -119,7 +123,7 @@ export function register(ipcMain: IpcMain): void {
       }
 
       if (!imgBuf) {
-        const m = base.match(/^.+?\s+-\s+(.+)$/);
+        const m = base.match(/^.+?\\s+-\\s+(.+)$/);
         if (m) {
           const tlBuf = await fetchHttpImage(
             `http://xboxunity.net/Resources/Lib/TitleList.php?search=${encodeURIComponent(m[1].trim())}`
@@ -143,7 +147,7 @@ export function register(ipcMain: IpcMain): void {
       if (!imgBuf) {
         imgBuf = await tryXboxCdnFromMicrosoftStoreSearch(base);
         if (!imgBuf) {
-          const sm = base.match(/^.+?\s+-\s+(.+)$/);
+          const sm = base.match(/^.+?\\s+-\\s+(.+)$/);
           if (sm) imgBuf = await tryXboxCdnFromMicrosoftStoreSearch(sm[1].trim());
         }
       }
@@ -151,7 +155,7 @@ export function register(ipcMain: IpcMain): void {
       // ── 4. Wikipedia REST API ───────────────────────────────────────────────
       if (!imgBuf) {
         const wikiTitles = [`${base} (video game)`, base];
-        const m = base.match(/^.+?\s+-\s+(.+)$/);
+        const m = base.match(/^.+?\\s+-\\s+(.+)$/);
         if (m) wikiTitles.push(`${m[1].trim()} (video game)`, m[1].trim());
         for (const title of wikiTitles) {
           imgBuf = await fetchWikipediaCover(title);
