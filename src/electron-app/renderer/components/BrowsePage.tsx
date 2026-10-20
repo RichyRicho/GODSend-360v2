@@ -188,8 +188,8 @@ function QueueDialog({
           </div>
         </div>
 
-        {/* Xbox drive is not needed for local Minerva downloads. */}
-        {source !== "minerva" && !queued && (
+        {/* Local Internet Archive/Minerva downloads do not require an Xbox destination drive. */}
+        {source !== "minerva" && source !== "ia" && !queued && (
           <div className="flex flex-col gap-1">
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
               Destination drive
