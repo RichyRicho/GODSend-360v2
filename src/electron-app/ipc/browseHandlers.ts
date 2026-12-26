@@ -28,7 +28,7 @@ export function register(ipcMain: IpcMain): void {
         `/browse?platform=${encodeURIComponent(platform)}${src}`
       );
       if (data.startsWith("__IA_LOADING__")) {
-        const m = data.match(/__IA_LOADING__:(\\d+)\\/(\\d+)/);
+        const m = data.match(/__IA_LOADING__:(\d+)\/(\d+)/);
         return { ok: true, loading: true, loaded: m ? m[1] : "?", total: m ? m[2] : "?", games: [] };
       }
       const games = data.split("|").map((s: string) => s.trim()).filter(Boolean);
@@ -90,7 +90,7 @@ export function register(ipcMain: IpcMain): void {
       if (!imgBuf) {
         let meta = await fetchXboxUnityCoverWithMeta(base);
         if (!meta) {
-          const m = base.match(/^.+?\\s+-\\s+(.+)$/);
+          const m = base.match(/^.+?\s+-\s+(.+)$/);
           if (m) meta = await fetchXboxUnityCoverWithMeta(m[1].trim());
         }
         if (meta) {
@@ -123,7 +123,7 @@ export function register(ipcMain: IpcMain): void {
       }
 
       if (!imgBuf) {
-        const m = base.match(/^.+?\\s+-\\s+(.+)$/);
+        const m = base.match(/^.+?\s+-\s+(.+)$/);
         if (m) {
           const tlBuf = await fetchHttpImage(
             `http://xboxunity.net/Resources/Lib/TitleList.php?search=${encodeURIComponent(m[1].trim())}`
@@ -147,7 +147,7 @@ export function register(ipcMain: IpcMain): void {
       if (!imgBuf) {
         imgBuf = await tryXboxCdnFromMicrosoftStoreSearch(base);
         if (!imgBuf) {
-          const sm = base.match(/^.+?\\s+-\\s+(.+)$/);
+          const sm = base.match(/^.+?\s+-\s+(.+)$/);
           if (sm) imgBuf = await tryXboxCdnFromMicrosoftStoreSearch(sm[1].trim());
         }
       }
@@ -155,7 +155,7 @@ export function register(ipcMain: IpcMain): void {
       // ── 4. Wikipedia REST API ───────────────────────────────────────────────
       if (!imgBuf) {
         const wikiTitles = [`${base} (video game)`, base];
-        const m = base.match(/^.+?\\s+-\\s+(.+)$/);
+        const m = base.match(/^.+?\s+-\s+(.+)$/);
         if (m) wikiTitles.push(`${m[1].trim()} (video game)`, m[1].trim());
         for (const title of wikiTitles) {
           imgBuf = await fetchWikipediaCover(title);
